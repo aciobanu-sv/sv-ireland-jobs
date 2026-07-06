@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Locations – Ireland</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Segoe UI',Arial,sans-serif; background:#1a1f2e; color:#e8eaf0; height:100vh; display:flex; flex-direction:column; }
+
+header { background:#12161f; padding:12px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:2px solid #f97316; flex-shrink:0; }
+header h1 { font-size:1.15rem; font-weight:700; color:#fff; }
+header h1 span { color:#f97316; }
+.job-count { background:#f97316; color:#fff; font-size:0.72rem; font-weight:700; padding:3px 10px; border-radius:20px; }
+
+#map { flex:1; }
+
+.panel { position:absolute; top:80px; right:12px; z-index:1000; background:rgba(14,18,28,0.97); border:1px solid #2a3050; border-radius:10px; width:252px; box-shadow:0 4px 24px rgba(0,0,0,0.5); overflow:hidden; }
+.panel-tabs { display:flex; border-bottom:1px solid #2a3050; }
+.tab-btn { flex:1; padding:9px 3px; font-size:0.68rem; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; text-align:center; background:transparent; border:none; color:#555e7a; cursor:pointer; border-bottom:2px solid transparent; transition:0.2s; }
+.tab-btn.active { color:#f97316; border-bottom-color:#f97316; }
+.tab-content { display:none; padding:14px; max-height:calc(100vh - 140px); overflow-y:auto; }
+.tab-content.active { display:block; }
+
+.bm-row { display:flex; gap:5px; margin-bottom:4px; }
+.bm-btn { flex:1; padding:6px 2px; font-size:0.68rem; font-weight:600; background:#1c2130; border:1px solid #2a3050; color:#9aa0b8; border-radius:6px; cursor:pointer; text-align:center; transition:0.2s; }
+.bm-btn.active { background:#f97316; border-color:#f97316; color:#fff; }
+
+.sec-label { font-size:0.62rem; font-weight:700; letter-spacing:0.1em; color:#4a5270; text-transform:uppercase; margin:12px 0 7px; }
+
+.layer-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.layer-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+.layer-row label { font-size:0.78rem; color:#c0c6d8; flex:1; cursor:pointer; line-height:1.3; }
+
+.toggle { position:relative; width:34px; height:18px; flex-shrink:0; }
+.toggle input { display:none; }
+.tog-sl { position:absolute; inset:0; background:#2a3050; border-radius:18px; cursor:pointer; transition:0.25s; }
+.tog-sl:before { content:''; position:absolute; width:12px; height:12px; left:3px; top:3px; background:#fff; border-radius:50%; transition:0.25s; }
+.toggle input:checked + .tog-sl { background:#f97316; }
+.toggle input:checked + .tog-sl:before { transform:translateX(16px); }
+
+.op-wrap { margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid #1e2438; }
+.op-wrap:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+.op-label { display:flex; justify-content:space-between; font-size:0.68rem; color:#4a5270; margin:5px 0 3px; }
+input[type=range] { width:100%; height:4px; -webkit-appearance:none; background:#2a3050; border-radius:4px; outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; background:#f97316; border-radius:50%; cursor:pointer; }
+
+.notice { background:#1a1f30; border:1px solid #f9731640; border-radius:7px; padding:10px; font-size:0.72rem; color:#9aa0b8; line-height:1.5; margin-bottom:10px; }
+.notice strong { color:#f97316; }
+.notice a { color:#f97316; }
+
+/* LEGEND */
+.legend-section { margin-bottom:16px; padding-bottom:16px; border-bottom:1px solid #1e2438; }
+.legend-section:last-child { border-bottom:none; margin-bottom:0; padding-bottom:0; }
+.legend-title { font-size:0.75rem; font-weight:700; color:#f97316; margin-bottom:8px; }
+.legend-subtitle { font-size:0.65rem; color:#6a7090; margin-bottom:8px; font-style:italic; line-height:1.4; }
+.legend-item { display:flex; align-items:flex-start; gap:7px; font-size:0.69rem; color:#aab0c4; margin-bottom:5px; line-height:1.3; }
+.l-swatch { width:16px; height:12px; border-radius:2px; flex-shrink:0; margin-top:1px; border:1px solid rgba(255,255,255,0.12); }
+.legend-group { font-size:0.63rem; font-weight:700; color:#f97316; letter-spacing:0.06em; text-transform:uppercase; margin:9px 0 4px; }
+
+/* POPUP */
+.leaflet-popup-content-wrapper { background:#0e1218; border:1px solid #f97316; border-radius:10px; box-shadow:0 4px 20px rgba(0,0,0,0.5); color:#e8eaf0; padding:0; overflow:hidden; }
+.leaflet-popup-content { margin:0; min-width:220px; max-width:280px; }
+.leaflet-popup-tip { background:#0e1218; }
+.leaflet-popup-close-button { color:#f97316 !important; font-size:18px !important; top:6px !important; right:8px !important; }
+.ph { background:#f97316; padding:10px 14px; font-size:0.85rem; font-weight:700; color:#fff; }
+.pb { padding:12px 14px; }
+.pb img { width:100%; height:140px; object-fit:cover; border-radius:6px; margin-bottom:8px; display:block; }
+.no-photo { width:100%; height:70px; background:#141825; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#444; font-size:0.75rem; border:1px dashed #2a3050; margin-bottom:8px; cursor:pointer; }
+.popup-link { display:inline-block; font-size:0.75rem; color:#f97316; text-decoration:none; margin-top:4px; }
+.popup-link:hover { text-decoration:underline; }
+.chg-btn { width:100%; padding:6px; background:transparent; border:1px solid #f97316; color:#f97316; border-radius:6px; font-size:0.73rem; cursor:pointer; margin-top:6px; }
+.chg-btn:hover { background:#f97316; color:#fff; }
+
+/* MODAL */
+.modal-ov { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center; }
+.modal-ov.open { display:flex; }
+.modal { background:#0e1218; border:1px solid #f97316; border-radius:12px; padding:22px; width:330px; max-width:90vw; }
+.modal h3 { font-size:0.95rem; color:#f97316; margin-bottom:10px; }
+.modal p { font-size:0.75rem; color:#6a7090; margin-bottom:12px; }
+.modal input { width:100%; padding:8px 11px; background:#141825; border:1px solid #2a3050; border-radius:6px; color:#e8eaf0; font-size:0.82rem; margin-bottom:8px; }
+.modal-btns { display:flex; gap:8px; margin-top:4px; }
+.modal-btns button { flex:1; padding:8px; border-radius:6px; font-size:0.82rem; font-weight:600; cursor:pointer; border:none; }
+.btn-save { background:#f97316; color:#fff; }
+.btn-cancel { background:#1e2438; color:#c0c6d8; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Job Locations — <span>Ireland</span></h1>
+  <div class="job-count">42 SITES</div>
+</header>
+
+<div id="map"></div>
+
+<div class="panel">
+  <div class="panel-tabs">
+    <button class="tab-btn active" onclick="switchTab('layers',this)">Layers</button>
+    <button class="tab-btn" onclick="switchTab('legend',this)">Legend</button>
+  </div>
+
+  <!-- LAYERS TAB -->
+  <div class="tab-content active" id="tab-layers">
+    <div class="notice">
+      <strong>⚠️ Geo layers need hosting</strong><br>
+      Upload this file to <a href="https://pages.github.com" target="_blank">GitHub Pages</a> (free, 2 min) to enable overlays. See <strong>Legend tab</strong> for instructions.
+    </div>
+
+    <div class="sec-label">Basemap</div>
+    <div class="bm-row">
+      <div class="bm-btn active" onclick="setBasemap('osm',this)">Streets</div>
+      <div class="bm-btn" onclick="setBasemap('satellite',this)">Satellite</div>
+      <div class="bm-btn" onclick="setBasemap('topo',this)">Topo</div>
+    </div>
+
+    <div class="sec-label">Soil Layers</div>
+
+    <div class="op-wrap">
+      <div class="layer-row">
+        <div class="layer-dot" style="background:#7cb95a;"></div>
+        <label for="soilTypeTog">Soil Type<br><span style="font-size:0.65rem;color:#555e7a;">Brown Earths, Gleys, Peat…</span></label>
+        <label class="toggle"><input type="checkbox" id="soilTypeTog" onchange="toggleLayer('soilType',this.checked)"><span class="tog-sl"></span></label>
+      </div>
+      <div class="op-label"><span>Opacity</span><span id="soilTypeOpVal">65%</span></div>
+      <input type="range" min="0" max="100" value="65" oninput="setOpacity('soilType',this.value)">
+    </div>
+
+    <div class="op-wrap">
+      <div class="layer-row">
+        <div class="layer-dot" style="background:#e8a050;"></div>
+        <label for="soilTexTog">Soil Texture<br><span style="font-size:0.65rem;color:#555e7a;">Sandy, Silty, Clay, Loam…</span></label>
+        <label class="toggle"><input type="checkbox" id="soilTexTog" onchange="toggleLayer('soilTex',this.checked)"><span class="tog-sl"></span></label>
+      </div>
+      <div class="op-label"><span>Opacity</span><span id="soilTexOpVal">65%</span></div>
+      <input type="range" min="0" max="100" value="65" oninput="setOpacity('soilTex',this.value)">
+    </div>
+
+    <div class="sec-label">Geology Layer</div>
+
+    <div class="op-wrap">
+      <div class="layer-row">
+        <div class="layer-dot" style="background:#b07848;"></div>
+        <label for="bedrockTog">Bedrock Lithology<br><span style="font-size:0.65rem;color:#555e7a;">Limestone, Sandstone, Granite…</span></label>
+        <label class="toggle"><input type="checkbox" id="bedrockTog" onchange="toggleLayer('bedrock',this.checked)"><span class="tog-sl"></span></label>
+      </div>
+      <div class="op-label"><span>Opacity</span><span id="bedrockOpVal">65%</span></div>
+      <input type="range" min="0" max="100" value="65" oninput="setOpacity('bedrock',this.value)">
+    </div>
+  </div>
+
+  <!-- LEGEND TAB -->
+  <div class="tab-content" id="tab-legend">
+
+    <div class="notice">
+      <strong>🚀 Enable layers free in 2 min:</strong><br>
+      1. Sign up at <a href="https://github.com" target="_blank">github.com</a><br>
+      2. New repo → upload this HTML file<br>
+      3. Settings → Pages → Deploy from main<br>
+      4. Open your <strong>github.io</strong> link — layers work!
+    </div>
+
+    <!-- SOIL TYPE LEGEND -->
+    <div class="legend-section">
+      <div class="legend-title">🌱 Soil Type (EPA)</div>
+      <div class="legend-subtitle">Pedological classification — reflects drainage, formation and agricultural behaviour</div>
+      <div class="legend-group">Mineral Soils</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c8e6a0;"></div>Brown Earths — well-drained, fertile</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#a8d478;"></div>Grey-Brown Podzolics — moderately drained</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#78b840;"></div>Podzols — acidic, leached, low fertility</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#58a030;"></div>Wet Podzolics — imperfectly drained</div>
+      <div class="legend-group">Wet / Gley Soils</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#b8d8f0;"></div>Gleys — poorly drained, waterlogged</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#80b8e0;"></div>Surface Water Gleys</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#6090c8;"></div>Ground Water Gleys</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#906848;"></div>Peaty Podzols</div>
+      <div class="legend-group">Peat</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#604830;"></div>Basin Peat</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#402010;"></div>Blanket Peat (Atlantic)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#604030;"></div>Blanket Peat (Mountain)</div>
+      <div class="legend-group">Other</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#d8b880;"></div>Lithosols / Regosols — thin/rocky</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#e8d0a0;"></div>Rendzinas — over limestone</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#f0e8c8;"></div>Alluviums — river flood plains</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c0c0c0;"></div>Made Ground / Urban</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#a8e8f8;"></div>Water Bodies</div>
+    </div>
+
+    <!-- SOIL TEXTURE LEGEND -->
+    <div class="legend-section">
+      <div class="legend-title">🏗️ Soil Texture (EPA / Teagasc SIS)</div>
+      <div class="legend-subtitle">Based on % sand, silt and clay. All soils are a mixture — these classes reflect the dominant fraction</div>
+      <div class="legend-group">Sandy (coarse, free-draining)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#f5e6a0;"></div>Sand — &gt;85% sand</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#f0d878;"></div>Loamy Sand — 70–85% sand</div>
+      <div class="legend-group">Loams (balanced mixtures)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#d4b86a;"></div>Sandy Loam — sand dominant, some silt/clay</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c8a850;"></div>Loam — roughly equal sand, silt, clay</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#b89840;"></div>Sandy Clay Loam</div>
+      <div class="legend-group">Silty (medium texture)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c0d8c0;"></div>Silt Loam — silt dominant, good water retention</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#90b890;"></div>Silt — &gt;80% silt, smooth, compressible</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#70a870;"></div>Silty Clay Loam</div>
+      <div class="legend-group">Clayey (fine, poor drainage)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c0a0c0;"></div>Clay Loam — sticky when wet, hard when dry</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#a070a0;"></div>Silty Clay</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#804880;"></div>Sandy Clay</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#603060;"></div>Clay — &gt;40% clay, very plastic, shrink-swell</div>
+      <div class="legend-group">Organic</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#502810;"></div>Peat / Organic — high compressibility, avoid loading</div>
+    </div>
+
+    <!-- BEDROCK LEGEND -->
+    <div class="legend-section">
+      <div class="legend-title">🪨 Bedrock Lithology (GSI)</div>
+      <div class="legend-subtitle">Rock type at or near surface (under subsoil). Dominant in Ireland: Carboniferous Limestone across the midlands</div>
+      <div class="legend-group">Carbonates</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#80b8e8;"></div>Limestone (pure)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#aacce8;"></div>Limestone (argillaceous / cherty)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c0daf0;"></div>Dolomite / Dolostone</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#d0eaf8;"></div>Chalk</div>
+      <div class="legend-group">Clastic Sedimentary</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#e8c870;"></div>Sandstone</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#d8a840;"></div>Greywacke / Turbidite</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c09830;"></div>Conglomerate / Breccia</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#b08828;"></div>Old Red Sandstone (Devonian)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#a87828;"></div>Mudstone / Shale / Siltstone</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#986820;"></div>Coal Measures</div>
+      <div class="legend-group">Igneous — Intrusive</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#d87060;"></div>Granite</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c06050;"></div>Granodiorite / Tonalite</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#b05040;"></div>Gabbro / Diorite</div>
+      <div class="legend-group">Igneous — Extrusive</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#e08860;"></div>Basalt / Dolerite (Antrim)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#d07050;"></div>Andesite / Rhyolite</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#c06040;"></div>Volcanic Tuff / Agglomerate</div>
+      <div class="legend-group">Metamorphic</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#909090;"></div>Schist / Phyllite (Dalradian)</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#787878;"></div>Quartzite</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#606060;"></div>Gneiss / Migmatite</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#504848;"></div>Marble</div>
+      <div class="legend-group">Other</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#b8c8a0;"></div>Mixed / Undifferentiated</div>
+      <div class="legend-item"><div class="l-swatch" style="background:#a8e8f8;"></div>Water Bodies</div>
+    </div>
+  </div>
+</div>
+
+<!-- Photo Modal -->
+<div class="modal-ov" id="photoModal">
+  <div class="modal">
+    <h3>📷 Add Photo</h3>
+    <p>Paste a direct image URL (Google Photos, Dropbox, your server etc.)</p>
+    <input type="url" id="photoUrl" placeholder="https://example.com/photo.jpg">
+    <input type="text" id="photoDesc" placeholder="Description (optional)">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="savePhoto()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+const map = L.map('map').setView([53.2, -7.5], 7);
+
+const basemaps = {
+  osm:       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }),
+  satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri', maxZoom:19 }),
+  topo:      L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { attribution:'© OpenTopoMap', maxZoom:17 })
+};
+basemaps.osm.addTo(map);
+let activeBM = 'osm';
+
+function setBasemap(id, btn) {
+  map.removeLayer(basemaps[activeBM]);
+  basemaps[id].addTo(map);
+  basemaps[id].bringToBack();
+  activeBM = id;
+  document.querySelectorAll('.bm-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── WMS LAYERS ────────────────────────────────────────────
+const EPA_WMS = 'https://gis.epa.ie/geoserver/EPA/wms';
+
+// Layer 1: Soil Type (pedological classification)
+const soilTypeLayer = L.tileLayer.wms(EPA_WMS, {
+  layers: 'EPA:SOIL_SISNationalSoils',
+  format: 'image/png', transparent: true, version: '1.1.1',
+  opacity: 0.65, attribution: '© EPA Ireland / Teagasc – Soil Type'
+});
+
+// Layer 2: Soil Texture (sand/silt/clay classification)
+const soilTexLayer = L.tileLayer.wms(EPA_WMS, {
+  layers: 'EPA:SOIL_SISSoilTexture',
+  format: 'image/png', transparent: true, version: '1.1.1',
+  opacity: 0.65, attribution: '© EPA Ireland / Teagasc – Soil Texture'
+});
+
+// Layer 3: Bedrock Lithology (rock type)
+const bedrockLayer = L.tileLayer.wms(
+  'https://gsi.geodata.gov.ie/server/services/Bedrock/IE_GSI_OneGeology_Bedrock_and_Surface_Geology_1M_IE26_WGS84/MapServer/WMSServer', {
+  layers: '2', styles: 'default',
+  format: 'image/png', transparent: true, version: '1.1.1',
+  opacity: 0.65, attribution: '© Geological Survey Ireland'
+});
+
+const layers = { soilType: soilTypeLayer, soilTex: soilTexLayer, bedrock: bedrockLayer };
+
+let toastShown = false;
+function showToast() {
+  if (toastShown) return; toastShown = true;
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a1f2e;border:1px solid #f97316;color:#e8eaf0;padding:12px 18px;border-radius:8px;font-size:0.8rem;z-index:9998;max-width:320px;text-align:center;line-height:1.5;box-shadow:0 4px 16px rgba(0,0,0,0.4)';
+  t.innerHTML = '⚠️ <strong>Layer blocked</strong> — needs hosting to work.<br><span style="color:#f97316;cursor:pointer;" onclick="switchTab(\'legend\',document.querySelectorAll(\'.tab-btn\')[1]);this.parentNode.remove()">See Legend tab for the free 2-min fix →</span>';
+  document.body.appendChild(t);
+  setTimeout(() => { if(t.parentNode) t.remove(); }, 12000);
+}
+Object.values(layers).forEach(l => l.on('tileerror', showToast));
+
+function toggleLayer(id, on) {
+  const layer = layers[id];
+  if (on) { layer.addTo(map); layer.bringToBack(); basemaps[activeBM].bringToBack(); }
+  else { map.removeLayer(layer); }
+}
+function setOpacity(id, val) {
+  layers[id].setOpacity(val / 100);
+  document.getElementById(id + 'OpVal').textContent = val + '%';
+}
+
+// ── PINS ──────────────────────────────────────────────────
+const jobs = [
+  { name:"Mountpark Baldonnell",               lat:53.293278, lng:-6.447528, url:"https://goo.gl/maps/iZwdktQfbhHvxwaa7" },
+  { name:"Belfast",                            lat:54.593083, lng:-5.942833, url:"https://goo.gl/maps/W1SErTATwefgqnNQ9" },
+  { name:"Liffey Business Park",               lat:53.349306, lng:-6.512222, url:"https://goo.gl/maps/pi3D5wiXeD9hCkku7" },
+  { name:"Navan",                              lat:53.642750, lng:-6.685972, url:"https://goo.gl/maps/BGiZg4F7UZyL8iSB9" },
+  { name:"Clondalkin Industrial Estate",       lat:53.331333, lng:-6.385333, url:"https://goo.gl/maps/KgMyY8gh715knM2y9" },
+  { name:"Adamstown",                          lat:53.339889, lng:-6.474000, url:"https://maps.app.goo.gl/nBiekFcqjnsdyzx18" },
+  { name:"Ballymastone, Donabate",             lat:53.483250, lng:-6.138861, url:"https://goo.gl/maps/9HfCRErrXM1Roh8Q6" },
+  { name:"Marshall's Yard, East Rd",           lat:53.352500, lng:-6.231889, url:"https://goo.gl/maps/3N2HQhS59XY5GFLo9" },
+  { name:"Mariavilla, Phase 3, Maynooth",      lat:53.386778, lng:-6.587333, url:"https://goo.gl/maps/JCQnhxAcs1qjQinT7" },
+  { name:"Shanganagh",                         lat:53.224111, lng:-6.122833, url:"https://goo.gl/maps/AbKevr5x5Q93wnD78" },
+  { name:"Clonburris",                         lat:53.331167, lng:-6.416056, url:"https://goo.gl/maps/EGQozjvVgX9pP5su5" },
+  { name:"Tandy's Lane, Lucan",                lat:53.343194, lng:-6.465528, url:"https://goo.gl/maps/LJjzReAXCk8fYUb29" },
+  { name:"Profile Park",                       lat:53.316444, lng:-6.443389, url:"https://goo.gl/maps/P8qpXSLdxE4coQhK6" },
+  { name:"Damastown Industrial Park",          lat:53.410667, lng:-6.419389, url:"https://goo.gl/maps/AwDzzNxzDZVaX2UZ7" },
+  { name:"Horizon Logistics Park",             lat:53.417639, lng:-6.272806, url:"https://goo.gl/maps/swDMQGwicSy37kk59" },
+  { name:"Adamstown Boulevard",                lat:53.338361, lng:-6.474194, url:"https://goo.gl/maps/RTRvGzNSJeGpUzS78" },
+  { name:"Old Ford Site, Cork",                lat:51.900611, lng:-8.439028, url:"https://goo.gl/maps/3Evb6uUXcuRh2vKy5" },
+  { name:"Clondalkin Industrial Estate (2)",   lat:53.331400, lng:-6.385500, url:"https://goo.gl/maps/KgMyY8gh715knM2y9" },
+  { name:"Station Rd, Portmarnock",            lat:53.415667, lng:-6.145000, url:"https://maps.app.goo.gl/4q8Mx4YjTT38eAQ49" },
+  { name:"Cherrywood, T5",                     lat:53.247639, lng:-6.155639, url:"https://maps.app.goo.gl/iha7Xyi4kP4gmckKA" },
+  { name:"Momentum Park, Naas",                lat:53.206556, lng:-6.736778, url:"https://maps.app.goo.gl/gkG9YYUC2DTuUtXo9" },
+  { name:"Churchfields, Mulhuddart",           lat:53.412361, lng:-6.394528, url:"https://maps.app.goo.gl/UGmpgA4bWbv87CuU8" },
+  { name:"Donabate",                           lat:53.485139, lng:-6.150750, url:"https://maps.app.goo.gl/RGPyw7ubZBJqMh5e7" },
+  { name:"Tullamore",                          lat:53.277389, lng:-7.470361, url:"https://maps.app.goo.gl/hHoRdiU5quD4gMu18" },
+  { name:"Stonehaven, Naas",                   lat:53.211250, lng:-6.644167, url:"https://maps.app.goo.gl/iAw7qsTdgvPay9oaA" },
+  { name:"Leixlip Gate, Phase 2",              lat:53.361222, lng:-6.529028, url:"https://maps.app.goo.gl/hu59wjv1BVVFu1FK9" },
+  { name:"The Willows, Phase 5, Dunshaughlin", lat:53.507083, lng:-6.529583, url:"https://maps.app.goo.gl/b3r9kJPV14fvyWXt6" },
+  { name:"St. Helens 3, Adamstown",            lat:53.339750, lng:-6.464556, url:"https://maps.app.goo.gl/gAw3VU7Kx1o8ho5u6" },
+  { name:"Clonburris (2)",                     lat:53.333667, lng:-6.454750, url:"https://maps.app.goo.gl/u6maRJ7jNhQ3JpJbA" },
+  { name:"Malahide",                           lat:53.442361, lng:-6.177250, url:"https://maps.app.goo.gl/wNKQXrqZp8NV1GSGA" },
+  { name:"Athlone",                            lat:53.425917, lng:-7.909833, url:"https://maps.app.goo.gl/pMLpiM4yfc2kLaLSA" },
+  { name:"Project G, Blessington",             lat:53.173722, lng:-6.534472, url:"https://maps.app.goo.gl/rai8MErJiYtMXC7ZA" },
+  { name:"Monksland, Athlone",                 lat:53.425000, lng:-8.002917, url:"https://maps.app.goo.gl/A1w76Y2VoKSwGu146" },
+  { name:"Crumlin Shopping Centre",            lat:53.330056, lng:-6.300694, url:"https://maps.app.goo.gl/vVeCCCEnj5GvxfZK6" },
+  { name:"Dublin Airport Logistics Park",      lat:53.421111, lng:-6.241667, url:"https://maps.app.goo.gl/1ZYJ2oLqkyxngykr6" },
+  { name:"Clonatin Village, Gorey",            lat:52.675972, lng:-6.274389, url:"https://maps.app.goo.gl/4kQrra9KFrE6sSZ66" },
+  { name:"Lynch's Lane, Kishoge",              lat:53.332861, lng:-6.434528, url:"https://maps.app.goo.gl/vH4eu5ctCJwNiFDm7" },
+  { name:"Bannow Rd, Cabra",                   lat:53.362500, lng:-6.291667, url:"https://maps.app.goo.gl/fm4rmxwdWiR99MAMA" },
+  { name:"Cherry Orchard",                     lat:53.336889, lng:-6.383528, url:"https://maps.app.goo.gl/MXHM3Jh6HmYtjhWh7" },
+  { name:"Glenamuck, Co. Dublin",              lat:53.244778, lng:-6.180194, url:"https://maps.app.goo.gl/KnFtG1cZ2wUbrxZr9" },
+  { name:"Clash Road, Tralee",                 lat:52.277917, lng:-9.678333, url:"https://maps.app.goo.gl/VncmqT5MMCXdyGsz7" },
+  { name:"Damastown Industrial Park (2)",      lat:53.410800, lng:-6.419500, url:"https://goo.gl/maps/AwDzzNxzDZVaX2UZ7" },
+];
+
+let photos = {};
+try { photos = JSON.parse(localStorage.getItem('irelandJobPhotos') || '{}'); } catch(e) {}
+
+const pinIcon = L.divIcon({
+  className:'',
+  html:`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 28 36">
+    <path d="M14 0C6.27 0 0 6.27 0 14c0 9.625 14 22 14 22S28 23.625 28 14C28 6.27 21.73 0 14 0z" fill="#f97316" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="14" cy="14" r="5.5" fill="#fff"/></svg>`,
+  iconSize:[26,34], iconAnchor:[13,34], popupAnchor:[0,-34]
+});
+
+let activeIdx = null;
+
+function popupHTML(i) {
+  const j = jobs[i], p = photos[i];
+  const photoBlock = p?.url
+    ? `<img src="${p.url}" alt="${p.desc||j.name}" onerror="this.style.display='none'">${p.desc?`<div style="font-size:0.75rem;color:#8090aa;margin-bottom:4px;">${p.desc}</div>`:''}`
+    : `<div class="no-photo" onclick="openModal(${i})">📷 Click to add a photo</div>`;
+  return `<div class="ph">${j.name}</div>
+    <div class="pb">${photoBlock}
+    ${p?`<button class="chg-btn" onclick="openModal(${i})">✏️ Change photo</button>`:''}
+    <a class="popup-link" href="${j.url}" target="_blank">📍 Open in Google Maps →</a></div>`;
+}
+
+const markers = jobs.map((j,i) =>
+  L.marker([j.lat,j.lng],{icon:pinIcon}).addTo(map).bindPopup(()=>popupHTML(i),{maxWidth:300})
+);
+
+function openModal(i) {
+  activeIdx=i;
+  const p=photos[i]||{};
+  document.getElementById('photoUrl').value=p.url||'';
+  document.getElementById('photoDesc').value=p.desc||'';
+  document.getElementById('photoModal').classList.add('open');
+}
+function closeModal() { document.getElementById('photoModal').classList.remove('open'); activeIdx=null; }
+function savePhoto() {
+  const url=document.getElementById('photoUrl').value.trim();
+  const desc=document.getElementById('photoDesc').value.trim();
+  if(activeIdx!==null&&url){
+    photos[activeIdx]={url,desc};
+    try{localStorage.setItem('irelandJobPhotos',JSON.stringify(photos));}catch(e){}
+    markers[activeIdx].setPopupContent(popupHTML(activeIdx));
+    markers[activeIdx].openPopup();
+  }
+  closeModal();
+}
+document.getElementById('photoModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+</script>
+</body>
+</html>
